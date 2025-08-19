@@ -29,346 +29,246 @@ const initializeDBServer = async () => {
 }
 initializeDBServer()
 
-const statusArray = ['TO DO', 'IN PROGRESS', 'DONE']
-const priorityArray = ['HIGH', 'MEDIUM', 'LOW']
-const categoryArray = ['WORK', 'HOME', 'LEARNING']
-
-const formatedDate = dateString => {
+const validateDate = dateString => {
   try {
     const parsed = parse(dateString, 'yyyy-MM-dd', new Date())
-    if (!isValid(parsed)) {
-      return null
-    } else {
-      return format(parsed, 'yyyy-MM-dd')
-    }
+    return isValid(parsed) ? format(parsed, 'yyyy-MM-dd') : null
   } catch {
     return null
   }
 }
 
-const convertReqObjectToResponseObject = dbObject => {
-  return {
-    todoId: dbObject.id,
-    todo: dbObject.todo,
-    category: dbObject.category,
-    priority: dbObject.priority,
-    status: dbObject.status,
-    dueDate: dbObject.due_date,
-  }
-}
-const hasStatusProperty = reqObject => {
-  return reqObject.status !== undefined
-}
-
-const hasPriorityProperty = reqObject => {
-  return reqObject.priority !== undefined
-}
-
-const hasStatusAndPriorityProperty = reqObject => {
-  return reqObject.status !== undefined && reqObject.priority !== undefined
-}
-
-const hasCategoryProperty = reqObject => {
-  return reqObject.category !== undefined
-}
-
-const hasCategoryAndStatusProperty = reqObject => {
-  return reqObject.category !== undefined && reqObject.status !== undefined
-}
-
-const hasCategoryAndPriorityProperty = reqObject => {
-  return reqObject.category !== undefined && reqObject.priority !== undefined
-}
-
-//API 1
-
-app.get('/todos/', async (request, response) => {
-  const {search_q = '', category, priority, status} = request.query
-
-  switch (true) {
-    case hasCategoryAndPriorityProperty(request.query):
-      if (categoryArray.includes(category)) {
-        if (priorityArray.includes(priority)) {
-          getTodoQuery = `
-                      SELECT 
-                            * 
-                      FROM 
-                          todo 
-                      WHERE
-                          todo LIKE '%${search_q}%' AND
-                          priority = '${priority}' AND
-                          category = '${category}'`
-          const data = await database.all(getTodoQuery)
-          response.send(
-            data.map(each => convertReqObjectToResponseObject(each)),
-          )
-        } else {
-          response.status(400)
-          response.send('Invalid Todo Priority')
-        }
-      } else {
-        response.status(400)
-        response.send('Invalid Todo Category')
-      }
-      break
-    case hasStatusAndPriorityProperty(request.query):
-      if (statusArray.includes(status)) {
-        if (priorityArray.includes(priority)) {
-          getTodoQuery = `
-                    SELECT 
-                          * 
-                    FROM 
-                        todo 
-                    WHERE
-                        todo LIKE '%${search_q}%' AND
-                        status = '${status}' AND
-                        priority = '${priority}'`
-          const data = await database.all(getTodoQuery)
-          response.send(
-            data.map(each => convertReqObjectToResponseObject(each)),
-          )
-        } else {
-          response.status(400)
-          response.send('Invalid Todo Priority')
-        }
-      } else {
-        response.status(400)
-        response.send('Invalid Todo Status')
-      }
-
-      break
-    case hasCategoryAndStatusProperty(request.query):
-      if (categoryArray.includes(category)) {
-        if (statusArray.includes(status)) {
-          getTodoQuery = `
-                      SELECT 
-                            * 
-                      FROM 
-                          todo 
-                      WHERE
-                          todo LIKE '%${search_q}%' AND
-                          status = '${status}' AND
-                          category = '${category}'`
-          const data = await database.all(getTodoQuery)
-          response.send(
-            data.map(each => convertReqObjectToResponseObject(each)),
-          )
-        } else {
-          response.status(400)
-          response.send('Invalid Todo Status')
-        }
-      } else {
-        response.status(400)
-        response.send('Invalid Todo Category')
-      }
-      break
-
-    case hasCategoryProperty(request.query):
-      if (categoryArray.includes(category)) {
-        getTodoQuery = `
-                      SELECT 
-                            * 
-                      FROM 
-                          todo 
-                      WHERE
-                          todo LIKE '%${search_q}%' AND
-                          category = '${category}'`
-        const data = await database.all(getTodoQuery)
-        response.send(data.map(each => convertReqObjectToResponseObject(each)))
-      } else {
-        response.status(400)
-        response.send('Invalid Todo Category')
-      }
-      break
-
-    case hasPriorityProperty(request.query):
-      if (priorityArray.includes(priority)) {
-        getTodoQuery = `
-                    SELECT 
-                          * 
-                    FROM 
-                        todo 
-                    WHERE
-                        todo LIKE '%${search_q}%' AND
-                        priority = '${priority}'`
-
-        const data = await database.all(getTodoQuery)
-
-        response.send(data.map(each => convertReqObjectToResponseObject(each)))
-      } else {
-        response.status(400)
-        response.send('Invalid Todo Priority')
-      }
-
-      break
-    case hasStatusProperty(request.query):
-      if (statusArray.includes(status)) {
-        getTodoQuery = `
-                    SELECT 
-                          * 
-                    FROM 
-                        todo 
-                    WHERE
-                        todo LIKE '%${search_q}%' AND
-                        status = '${status}'`
-        const data = await database.all(getTodoQuery)
-
-        response.send(data.map(each => convertReqObjectToResponseObject(each)))
-      } else {
-        response.status(400)
-        response.send('Invalid Todo Status')
-      }
-
-      break
-
-    default:
-      getTodoQuery = `
-                      SELECT 
-                            * 
-                      FROM 
-                          todo 
-                      WHERE
-                          todo LIKE '%${search_q}%'`
-      const data = await database.all(getTodoQuery)
-      response.send(data.map(each => convertReqObjectToResponseObject(each)))
-  }
-})
-
-//API 2
-app.get('/todos/:todoId/', async (request, response) => {
+const checkRequestsQueries = (request, response, next) => {
+  const {search_q, category, priority, status, date} = request.query
   const {todoId} = request.params
-  const getToDOQuery = `
-  SELECT * FROM todo WHERE id = ${todoId}
-  `
-  const toDoData = await database.get(getToDOQuery)
-  response.send(convertReqObjectToResponseObject(toDoData))
-})
 
-//API 3
-app.get('/agenda/', async (request, response) => {
-  const {date} = request.query
-  const formattedDate = formatedDate(date)
-
-  if (!formattedDate) {
-    response.status(400)
-    response.send('Invalid Due Date')
-  } else {
-    const getTodoQuery = `SELECT * FROM todo WHERE due_date = '${formattedDate}'`
-    const data = await database.all(getTodoQuery)
-    response.send(data.map(each => convertReqObjectToResponseObject(each)))
+  if (category !== undefined) {
+    const categoryArray = ['WORK', 'HOME', 'LEARNING']
+    if (!categoryArray.includes(category)) {
+      response.status(400).send('Invalid Todo Category')
+      return
+    }
+    request.category = category
   }
-})
 
-//API 4
-app.post('/todos/', async (request, response) => {
-  const {id, todo, priority, status, category, dueDate} = request.body
-  const formattedDate = formatedDate(dueDate)
-
-  switch (true) {
-    case !statusArray.includes(status):
-      response.status(400)
-      response.send('Invalid Todo Status')
-      break
-    case !priorityArray.includes(priority):
-      response.status(400)
-      response.send('Invalid Todo Priority')
-      break
-    case !categoryArray.includes(category):
-      response.status(400)
-      response.send('Invalid Todo Category')
-      break
-
-    case !formattedDate:
-      response.status(400)
-      response.send('Invalid Due Date')
-      break
-    default:
-      const addToDoDataQuery = `
-              INSERT INTO todo(id, todo, priority, status, category, due_date)
-              VALUES(${id},'${todo}','${priority}','${status}','${category}','${formattedDate}')`
-      await database.run(addToDoDataQuery)
-      response.send('Todo Successfully Added')
+  if (priority !== undefined) {
+    const priorityArray = ['HIGH', 'MEDIUM', 'LOW']
+    if (!priorityArray.includes(priority)) {
+      response.status(400).send('Invalid Todo Priority')
+      return
+    }
+    request.priority = priority
   }
-})
 
-//API 5
-app.put('/todos/:todoId/', async (request, response) => {
-  const requestBody = request.body
+  if (status !== undefined) {
+    const statusArray = ['TO DO', 'IN PROGRESS', 'DONE']
+    if (!statusArray.includes(status)) {
+      response.status(400).send('Invalid Todo Status')
+      return
+    }
+    request.status = status
+  }
+
+  if (date !== undefined) {
+    const formattedDate = validateDate(date)
+    if (formattedDate) {
+      request.date = formattedDate
+    } else {
+      return response.status(400).send('Invalid Due Date')
+    }
+  }
+
+  request.todoId = todoId
+  request.search_q = search_q
+
+  next()
+}
+
+//
+// 🔹 Middleware for Body Validations
+//
+const checkRequestsBody = (request, response, next) => {
+  const {id, todo, category, priority, status, dueDate} = request.body
   const {todoId} = request.params
-  let updatedColumn = ''
-  const formattedDate = formatedDate(requestBody.dueDate)
 
-  if (requestBody.todo) {
-    updatedColumn = 'Todo'
-  } else if (requestBody.status) {
-    if (!statusArray.includes(requestBody.status)) {
-      response.status(400)
-      response.send('Invalid Todo Status')
+  if (category !== undefined) {
+    const categoryArray = ['WORK', 'HOME', 'LEARNING']
+    if (!categoryArray.includes(category)) {
+      response.status(400).send('Invalid Todo Category')
       return
     }
-    updatedColumn = 'Status'
-  } else if (requestBody.priority) {
-    if (!priorityArray.includes(requestBody.priority)) {
-      response.status(400)
-      response.send('Invalid Todo Priority')
-      return
-    }
-    updatedColumn = 'Priority'
-  } else if (requestBody.category) {
-    if (!categoryArray.includes(requestBody.category)) {
-      response.status(400)
-      response.send('Invalid Todo Category')
-      return
-    }
-    updatedColumn = 'Category'
-  } else if (requestBody.dueDate) {
-    if (!formattedDate) {
-      response.status(400)
-      response.send('Invalid Due Date')
-      return
-    }
-    updatedColumn = 'Due Date'
+    request.category = category
   }
 
-  const previousDataQuery = `SELECT * FROM todo WHERE id = ${todoId}`
-  const previousData = await database.get(previousDataQuery)
+  if (priority !== undefined) {
+    const priorityArray = ['HIGH', 'MEDIUM', 'LOW']
+    if (!priorityArray.includes(priority)) {
+      response.status(400).send('Invalid Todo Priority')
+      return
+    }
+    request.priority = priority
+  }
 
-  const {
-    todo = previousData.todo,
-    status = previousData.status,
-    priority = previousData.priority,
-    category = previousData.category,
-    dueDate = previousData.dueDate,
-  } = {...previousData, ...request.body}
+  if (status !== undefined) {
+    const statusArray = ['TO DO', 'IN PROGRESS', 'DONE']
+    if (!statusArray.includes(status)) {
+      response.status(400).send('Invalid Todo Status')
+      return
+    }
+    request.status = status
+  }
 
-  const updateToDoQuery = `
-  UPDATE 
-    todo 
-  SET 
-    todo = '${todo}',
-    status = '${status}',
-    priority = '${priority}',
-    category = '${category}',
-    due_date = '${dueDate}'
-  WHERE 
-    id = ${todoId}
-  `
-  await database.run(updateToDoQuery)
-  response.send(`${updatedColumn} Updated`)
+  if (dueDate !== undefined) {
+    const formattedDate = validateDate(dueDate)
+    if (formattedDate) {
+      request.dueDate = formattedDate
+    } else {
+      return response.status(400).send('Invalid Due Date')
+    }
+  }
+
+  request.todo = todo
+  request.id = id
+  request.todoId = todoId
+
+  next()
+}
+
+//
+// 🔹 API 1 - Get Todos
+//
+app.get('/todos/', checkRequestsQueries, async (request, response) => {
+  const {status = '', search_q = '', priority = '', category = ''} = request
+  const getTodosQuery = `
+    SELECT 
+      id,
+      todo,
+      priority,
+      status,
+      category,
+      due_date AS dueDate 
+    FROM 
+      todo
+    WHERE 
+      todo LIKE '%${search_q}%'
+      AND priority LIKE '%${priority}%' 
+      AND status LIKE '%${status}%' 
+      AND category LIKE '%${category}%';`
+
+  const todosArray = await database.all(getTodosQuery)
+  response.send(todosArray)
 })
 
-//API 6
+//
+// 🔹 API 2 - Get Single Todo
+//
+app.get('/todos/:todoId/', checkRequestsQueries, async (request, response) => {
+  const {todoId} = request
+  const getTodoQuery = `
+    SELECT 
+      id,
+      todo,
+      priority,
+      status,
+      category,
+      due_date AS dueDate
+    FROM 
+      todo            
+    WHERE 
+      id = ${todoId};`
+  const todo = await database.get(getTodoQuery)
+  response.send(todo)
+})
+
+//
+// 🔹 API 3 - Get Agenda
+//
+app.get('/agenda/', checkRequestsQueries, async (request, response) => {
+  const {date} = request
+  const selectDueDateQuery = `
+    SELECT
+      id,
+      todo,
+      priority,
+      status,
+      category,
+      due_date AS dueDate
+    FROM 
+      todo
+    WHERE 
+      due_date = '${date}';`
+
+  const todosArray = await database.all(selectDueDateQuery)
+  response.send(todosArray)
+})
+
+//
+// 🔹 API 4 - Add Todo
+//
+app.post('/todos/', checkRequestsBody, async (request, response) => {
+  const {id, todo, category, priority, status, dueDate} = request
+  const addTodoQuery = `
+    INSERT INTO 
+      todo (id, todo, priority, status, category, due_date)
+    VALUES (?, ?, ?, ?, ?, ?);`
+  await database.run(addTodoQuery, [
+    id,
+    todo,
+    priority,
+    status,
+    category,
+    dueDate,
+  ])
+  response.send('Todo Successfully Added')
+})
+
+//
+// 🔹 API 5 - Update Todo
+//
+app.put('/todos/:todoId/', checkRequestsBody, async (request, response) => {
+  const {todoId} = request
+  const {priority, todo, status, category, dueDate} = request
+
+  if (status !== undefined) {
+    await database.run(`UPDATE todo SET status = ? WHERE id = ?;`, [
+      status,
+      todoId,
+    ])
+    response.send('Status Updated')
+  } else if (priority !== undefined) {
+    await database.run(`UPDATE todo SET priority = ? WHERE id = ?;`, [
+      priority,
+      todoId,
+    ])
+    response.send('Priority Updated')
+  } else if (todo !== undefined) {
+    await database.run(`UPDATE todo SET todo = ? WHERE id = ?;`, [todo, todoId])
+    response.send('Todo Updated')
+  } else if (category !== undefined) {
+    await database.run(`UPDATE todo SET category = ? WHERE id = ?;`, [
+      category,
+      todoId,
+    ])
+    response.send('Category Updated')
+  } else if (dueDate !== undefined) {
+    await database.run(`UPDATE todo SET due_date = ? WHERE id = ?;`, [
+      dueDate,
+      todoId,
+    ])
+    response.send('Due Date Updated')
+  }
+})
+
+//
+// 🔹 API 6 - Delete Todo
+//
 app.delete('/todos/:todoId/', async (request, response) => {
   const {todoId} = request.params
-
-  const removeToDoQuery = `
-  DELETE FROM
-    todo 
-  WHERE 
-    id = ${todoId}
-  `
-  await database.run(removeToDoQuery)
+  await database.run(`DELETE FROM todo WHERE id = ?;`, [todoId])
   response.send('Todo Deleted')
 })
 
+//
+// 🔹 Export app instance
+//
 module.exports = app
