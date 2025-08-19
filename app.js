@@ -90,15 +90,15 @@ app.get('/todos/', async (request, response) => {
       if (categoryArray.includes(category)) {
         if (priorityArray.includes(priority)) {
           getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%' AND
-priority = '${priority}' AND
-category = '${category}'`
-          data = await database.all(getTodoQuery)
+                      SELECT 
+                            * 
+                      FROM 
+                          todo 
+                      WHERE
+                          todo LIKE '%${search_q}%' AND
+                          priority = '${priority}' AND
+                          category = '${category}'`
+          const data = await database.all(getTodoQuery)
           response.send(
             data.map(each => convertReqObjectToResponseObject(each)),
           )
@@ -115,15 +115,15 @@ category = '${category}'`
       if (statusArray.includes(status)) {
         if (priorityArray.includes(priority)) {
           getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%' AND
-status = '${status}' AND
-priority = '${priority}'`
-          data = await database.all(getTodoQuery)
+                    SELECT 
+                          * 
+                    FROM 
+                        todo 
+                    WHERE
+                        todo LIKE '%${search_q}%' AND
+                        status = '${status}' AND
+                        priority = '${priority}'`
+          const data = await database.all(getTodoQuery)
           response.send(
             data.map(each => convertReqObjectToResponseObject(each)),
           )
@@ -141,15 +141,15 @@ priority = '${priority}'`
       if (categoryArray.includes(category)) {
         if (statusArray.includes(status)) {
           getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%' AND
-status = '${status}' AND
-category = '${category}'`
-          data = await database.all(getTodoQuery)
+                      SELECT 
+                            * 
+                      FROM 
+                          todo 
+                      WHERE
+                          todo LIKE '%${search_q}%' AND
+                          status = '${status}' AND
+                          category = '${category}'`
+          const data = await database.all(getTodoQuery)
           response.send(
             data.map(each => convertReqObjectToResponseObject(each)),
           )
@@ -166,14 +166,14 @@ category = '${category}'`
     case hasCategoryProperty(request.query):
       if (categoryArray.includes(category)) {
         getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%' AND
-category = '${category}'`
-        data = await database.all(getTodoQuery)
+                      SELECT 
+                            * 
+                      FROM 
+                          todo 
+                      WHERE
+                          todo LIKE '%${search_q}%' AND
+                          category = '${category}'`
+        const data = await database.all(getTodoQuery)
         response.send(data.map(each => convertReqObjectToResponseObject(each)))
       } else {
         response.status(400)
@@ -184,15 +184,15 @@ category = '${category}'`
     case hasPriorityProperty(request.query):
       if (priorityArray.includes(priority)) {
         getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%' AND
-priority = '${priority}'`
+                    SELECT 
+                          * 
+                    FROM 
+                        todo 
+                    WHERE
+                        todo LIKE '%${search_q}%' AND
+                        priority = '${priority}'`
 
-        data = await database.all(getTodoQuery)
+        const data = await database.all(getTodoQuery)
 
         response.send(data.map(each => convertReqObjectToResponseObject(each)))
       } else {
@@ -204,14 +204,14 @@ priority = '${priority}'`
     case hasStatusProperty(request.query):
       if (statusArray.includes(status)) {
         getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%' AND
-status = '${status}'`
-        data = await database.all(getTodoQuery)
+                    SELECT 
+                          * 
+                    FROM 
+                        todo 
+                    WHERE
+                        todo LIKE '%${search_q}%' AND
+                        status = '${status}'`
+        const data = await database.all(getTodoQuery)
 
         response.send(data.map(each => convertReqObjectToResponseObject(each)))
       } else {
@@ -223,13 +223,13 @@ status = '${status}'`
 
     default:
       getTodoQuery = `
-SELECT 
-* 
-FROM 
-todo 
-WHERE
-todo LIKE '%${search_q}%'`
-      data = await database.all(getTodoQuery)
+                      SELECT 
+                            * 
+                      FROM 
+                          todo 
+                      WHERE
+                          todo LIKE '%${search_q}%'`
+      const data = await database.all(getTodoQuery)
       response.send(data.map(each => convertReqObjectToResponseObject(each)))
   }
 })
@@ -285,7 +285,7 @@ app.post('/todos/', async (request, response) => {
     default:
       const addToDoDataQuery = `
               INSERT INTO todo(id, todo, priority, status, category, due_date)
-              VALUES(${id},'${todo}','${priority}','${status}','${category}','${dueDate}')`
+              VALUES(${id},'${todo}','${priority}','${status}','${category}','${formattedDate}')`
       await database.run(addToDoDataQuery)
       response.send('Todo Successfully Added')
   }
@@ -304,24 +304,28 @@ app.put('/todos/:todoId/', async (request, response) => {
     if (!statusArray.includes(requestBody.status)) {
       response.status(400)
       response.send('Invalid Todo Status')
+      return
     }
     updatedColumn = 'Status'
   } else if (requestBody.priority) {
     if (!priorityArray.includes(requestBody.priority)) {
       response.status(400)
       response.send('Invalid Todo Priority')
+      return
     }
     updatedColumn = 'Priority'
   } else if (requestBody.category) {
     if (!categoryArray.includes(requestBody.category)) {
       response.status(400)
       response.send('Invalid Todo Category')
+      return
     }
     updatedColumn = 'Category'
   } else if (requestBody.dueDate) {
     if (!formattedDate) {
       response.status(400)
       response.send('Invalid Due Date')
+      return
     }
     updatedColumn = 'Due Date'
   }
@@ -335,7 +339,7 @@ app.put('/todos/:todoId/', async (request, response) => {
     priority = previousData.priority,
     category = previousData.category,
     dueDate = previousData.dueDate,
-  } = request.body
+  } = {...previousData, ...request.body}
 
   const updateToDoQuery = `
   UPDATE 

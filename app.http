@@ -60,7 +60,7 @@ PUT http://localhost:3000/todos/3/
 Content-Type: application/json
 
 {
-      "dueDate": "2021-56-34"
+      "dueDate": "2021-01-12"
     }
 ###
 DELETE http://localhost:3000/todos/1
